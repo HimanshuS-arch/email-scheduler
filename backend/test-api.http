@@ -1,0 +1,11 @@
+POST http://localhost:3001/api/emails/schedule
+Content-Type: application/json
+
+{
+  "senderEmail": "sender1@test.com",
+  "recipients": [{"email":"a@test.com"},{"email":"b@test.com"}],
+  "subject": "Hello",
+  "body": "World",
+  "startTime": "2026-01-01T10:00:00Z", 
+  "delaySeconds": 30
+}
