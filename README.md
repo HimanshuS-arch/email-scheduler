@@ -1,4 +1,3 @@
-# Email Scheduler
 markdown
 # 🚀 Email Scheduler - Full-stack Assignment
 
@@ -53,46 +52,42 @@ Ensure you have the following installed:
 ```bash
 git clone https://github.com/YOUR_USERNAME/email-scheduler.git
 cd email-scheduler
+
 2. Start the Databases
 Make sure Docker is running. In the root directory:
-
-bash
 docker compose up -d
-(This starts PostgreSQL on 5432, Redis on 6379, and Elasticsearch on 9200).
+
+This starts PostgreSQL on 5432, Redis on 6379, and Elasticsearch on 9200).
 
 3. Backend Setup
-bash
+
 cd backend
 npm install
+
 Create a .env file in the backend/ directory (refer to Environment Variables).
 Run the migrations to create tables:
 
-bash
 docker cp migrations/001_init.sql email-scheduler-postgres-1:/tmp/init.sql
 docker exec -it email-scheduler-postgres-1 psql -U admin -d email_scheduler -f /tmp/init.sql
+
 4. Frontend Setup
 Open a new terminal:
-
-bash
 cd frontend
 npm install
+
 Create a .env file in the frontend/ directory:
 
-env
 VITE_API_URL=http://localhost:3001
+
 ▶️ Running the Application
 You need 3 terminals to run the full stack.
 
 Terminal 1 (Backend API):
-
-bash
 cd backend
 npm run dev
 (Runs on http://localhost:3001)
 
 Terminal 2 (Worker):
-
-bash
 cd backend
 npm run worker
 (Processes the email queue)
@@ -117,10 +112,9 @@ A delayed job is added to Redis with a calculated delay (scheduledTime - now).
 When the delay expires, the Worker picks it up and sends the email.
 
 Persistence Strategy (Restart Recovery)
+
 All scheduled jobs are stored in Redis. BullMQ automatically recovers pending and delayed jobs.
-
 Email data is stored in PostgreSQL.
-
 If the server or Docker containers restart, the worker checks the DB status to ensure idempotency (no duplicate emails) and processes pending jobs.
 
 Rate Limiting & Concurrency
@@ -143,6 +137,7 @@ json
   "startTime": "2026-01-01T10:00:00Z",
   "delaySeconds": 30
 }
+
 2. Get Emails (GET /emails?status=scheduled)
 Fetches emails filtered by status (scheduled, sent, or failed).
 
@@ -152,9 +147,10 @@ Redirects to Google OAuth login.
 4. Slack Auth (GET /slack/install)
 Redirects to Slack OAuth for workspace integration.
 
+.
+
 🔐 Environment Variables
 Backend (.env)
-
 env
 PORT=3001
 DATABASE_URL=postgresql://admin:admin123@localhost:5432/email_scheduler
@@ -176,6 +172,7 @@ SLACK_REDIRECT_URI=http://localhost:3001/api/slack/callback
 WORKER_CONCURRENCY=5
 MIN_DELAY_BETWEEN_EMAILS_MS=2000
 MAX_EMAILS_PER_HOUR_PER_SENDER=100
+
 📁 Project Structure
 text
 email-scheduler/
@@ -197,11 +194,10 @@ email-scheduler/
 │   │   └── App.tsx          # React Router setup
 │   └── .env
 └── docker-compose.yml       # Postgres, Redis, Elasticsearch
-💡 Assumptions & Trade-offs
-Raw SQL over ORM: Used pg with raw SQL instead of Prisma/TypeORM for maximum performance and explicit control over DB queries.
+
+ 💡 Assumptions & Trade-offs
+ Raw SQL over ORM: Used pg with raw SQL instead of Prisma/TypeORM for maximum performance and explicit control over DB queries.
 
 Ethereal Email: Used for testing to avoid real email API keys. Previews are available at Ethereal.
 
 Slack Integration Demo: For simplicity, the Slack OAuth token saves to the latest logged-in user in the DB.
-
-
