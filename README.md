@@ -1,203 +1,116 @@
-markdown
-# 🚀 Email Scheduler - Full-stack Assignment
+# Email Scheduler
 
-A production-grade email scheduling service with a dashboard, built using **BullMQ, Redis, PostgreSQL, Express, and React**. This system supports delayed jobs, configurable rate limiting, worker concurrency, persistence across restarts, and Google OAuth.
+A full-stack email scheduling application built with React, Node.js, PostgreSQL, Redis (BullMQ), and TypeScript.
 
-## 📋 Table of Contents
-- [Features](#-features)
-- [Tech Stack](#-tech-stack)
-- [Prerequisites](#-prerequisites)
-- [Installation & Setup](#-installation--setup)
-- [Running the Application](#-running-the-application)
-- [Architecture & Implementation](#-architecture--implementation)
-- [API Documentation](#-api-documentation)
-- [Environment Variables](#-environment-variables)
-- [Project Structure](#-project-structure)
-
-## ✨ Features
-
-**Backend Features:**
-- ✅ **Email Scheduling with BullMQ**: Delayed jobs used for scheduling (NO cron jobs).
-- ✅ **Rate Limiting**: Configurable per-sender hourly limits using Redis `INCR`.
-- ✅ **Worker Concurrency**: Parallel workers processing emails safely.
-- ✅ **Delay Between Emails**: Configurable delay to mimic throttling.
-- ✅ **Persistence**: Survives server restarts without losing scheduled jobs.
-- ✅ **Idempotency**: Emails are never sent twice (checked via DB status).
-- ✅ **Slack Integration**: Real-time alerts when rate limits are hit.
-- ✅ **Ethereal SMTP**: Fake email sending for safe testing.
-
-**Frontend Features:**
-- ✅ **Google OAuth Login**: Secure login using OAuth 2.0.
-- ✅ **Dashboard**: Clean UI with Scheduled and Sent tabs.
-- ✅ **Email Composition**: Subject, body, CSV upload, and scheduling.
-- ✅ **Real-time Status**: Loading states, toasts, and empty states.
-
-## 🛠 Tech Stack
-- **Backend**: Node.js, Express, TypeScript
-- **Queue/Redis**: BullMQ, ioredis
-- **Database**: PostgreSQL (Raw SQL with `pg` driver)
-- **Frontend**: React, Vite, TypeScript, Tailwind CSS
-- **Authentication**: Passport.js (Google OAuth), JWT
-- **Infrastructure**: Docker & Docker Compose
-
-## 📦 Prerequisites
-Ensure you have the following installed:
-- Node.js (v18+)
-- Docker Desktop (For PostgreSQL, Redis, and Elasticsearch)
-- Git
+---
 
 ## 🚀 Installation & Setup
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/YOUR_USERNAME/email-scheduler.git
+git clone https://github.com/HimanshuS-arch/email-scheduler.git
 cd email-scheduler
-
-2. Start the Databases
-Make sure Docker is running. In the root directory:
-docker compose up -d
-
-This starts PostgreSQL on 5432, Redis on 6379, and Elasticsearch on 9200).
-
-3. Backend Setup
-
-cd backend
-npm install
-
-Create a .env file in the backend/ directory (refer to Environment Variables).
-Run the migrations to create tables:
-
-docker cp migrations/001_init.sql email-scheduler-postgres-1:/tmp/init.sql
-docker exec -it email-scheduler-postgres-1 psql -U admin -d email_scheduler -f /tmp/init.sql
-
-4. Frontend Setup
-Open a new terminal:
-cd frontend
-npm install
-
-Create a .env file in the frontend/ directory:
-
-VITE_API_URL=http://localhost:3001
-
-▶️ Running the Application
-You need 3 terminals to run the full stack.
-
-Terminal 1 (Backend API):
-cd backend
-npm run dev
-(Runs on http://localhost:3001)
-
-Terminal 2 (Worker):
-cd backend
-npm run worker
-(Processes the email queue)
-
-Terminal 3 (Frontend):
+2. Start Databases (Docker)
+Ensure Docker Desktop is running. Start the required services (PostgreSQL, Redis, Elasticsearch) using:
 
 bash
-cd frontend
-npm run dev
-(Runs on http://localhost:5173)
+docker compose up -d
+3. Backend Setup
+Open a new terminal and run:
 
-🏗 Architecture & Implementation
-How Scheduling Works
-NO CRON JOBS USED. We use BullMQ's delayed jobs.
+bash
+cd backend
+npm install
+Create a .env file in the backend/ directory and add the following variables:
 
-When an email is scheduled, an API request hits the backend.
-
-The email is saved in PostgreSQL with status scheduled.
-
-A delayed job is added to Redis with a calculated delay (scheduledTime - now).
-
-When the delay expires, the Worker picks it up and sends the email.
-
-Persistence Strategy (Restart Recovery)
-
-All scheduled jobs are stored in Redis. BullMQ automatically recovers pending and delayed jobs.
-Email data is stored in PostgreSQL.
-If the server or Docker containers restart, the worker checks the DB status to ensure idempotency (no duplicate emails) and processes pending jobs.
-
-Rate Limiting & Concurrency
-Rate Limit: Implemented via Redis INCR command. Key format: rate:{sender_email}:{YYYY-MM-DD-HH}. If limit exceeded, the job is rescheduled to the next hour using job.moveToDelayed(), and a Slack notification is fired.
-
-Concurrency: BullMQ is configured with WORKER_CONCURRENCY=5 (parallel processing) and MIN_DELAY_BETWEEN_EMAILS_MS=2000 (minimum delay).
-
-📡 API Documentation
-Base URL: http://localhost:3001/api
-
-1. Schedule Emails (POST /emails/schedule)
-Request Body:
-
-json
-{
-  "senderEmail": "sender@test.com",
-  "recipients": [{"email": "user1@example.com"}, {"email": "user2@example.com"}],
-  "subject": "Test Subject",
-  "body": "Test Body",
-  "startTime": "2026-01-01T10:00:00Z",
-  "delaySeconds": 30
-}
-
-2. Get Emails (GET /emails?status=scheduled)
-Fetches emails filtered by status (scheduled, sent, or failed).
-
-3. Google Auth (GET /auth/google)
-Redirects to Google OAuth login.
-
-4. Slack Auth (GET /slack/install)
-Redirects to Slack OAuth for workspace integration.
-
-.
-
-🔐 Environment Variables
-Backend (.env)
 env
-PORT=3001
+# Database
 DATABASE_URL=postgresql://admin:admin123@localhost:5432/email_scheduler
+
+# Redis
 REDIS_HOST=localhost
 REDIS_PORT=6379
-JWT_SECRET=your_super_secret_key
+
+# Server
+PORT=3001
+JWT_SECRET=change_me_to_random_string
 FRONTEND_URL=http://localhost:5173
 
-# Google OAuth
-GOOGLE_CLIENT_ID=your_google_id
-GOOGLE_CLIENT_SECRET=your_google_secret
+# Google OAuth (Create your own on Google Cloud Console)
+GOOGLE_CLIENT_ID=your_google_client_id
+GOOGLE_CLIENT_SECRET=your_google_client_secret
 
-# Slack API
-SLACK_CLIENT_ID=your_slack_id
-SLACK_CLIENT_SECRET=your_slack_secret
+# Slack API (Create your own on Slack API dashboard)
+SLACK_CLIENT_ID=your_slack_client_id
+SLACK_CLIENT_SECRET=your_slack_client_secret
 SLACK_REDIRECT_URI=http://localhost:3001/api/slack/callback
 
 # Rate Limiting
-WORKER_CONCURRENCY=5
-MIN_DELAY_BETWEEN_EMAILS_MS=2000
 MAX_EMAILS_PER_HOUR_PER_SENDER=100
+Run the API server (Terminal 1):
 
-📁 Project Structure
-text
-email-scheduler/
-├── backend/
-│   ├── migrations/          # Raw SQL schema
-│   ├── src/
-│   │   ├── auth/            # Passport Google OAuth
-│   │   ├── config/          # DB & Redis connections
-│   │   ├── queues/          # BullMQ queue setup
-│   │   ├── services/        # Slack API integration
-│   │   ├── index.ts         # Express API entry point
-│   │   └── worker.ts        # BullMQ Worker entry point
-│   └── .env
-├── frontend/
-│   ├── src/
-│   │   ├── api/             # Axios setup
-│   │   ├── components/      # React components (ComposeModal)
-│   │   ├── pages/           # Login & Dashboard pages
-│   │   └── App.tsx          # React Router setup
-│   └── .env
-└── docker-compose.yml       # Postgres, Redis, Elasticsearch
+bash
+npm run dev
+Run the Background Worker (Terminal 2):
 
- 💡 Assumptions & Trade-offs
- Raw SQL over ORM: Used pg with raw SQL instead of Prisma/TypeORM for maximum performance and explicit control over DB queries.
+bash
+cd backend
+npm run worker
+4. Frontend Setup
+Open a third terminal and run:
 
-Ethereal Email: Used for testing to avoid real email API keys. Previews are available at Ethereal.
+bash
+cd frontend
+npm install
+Create a .env file in the frontend/ directory:
 
-Slack Integration Demo: For simplicity, the Slack OAuth token saves to the latest logged-in user in the DB.
+env
+VITE_API_URL=http://localhost:3001
+Start the frontend:
+
+bash
+npm run dev
+(Open http://localhost:5173 in your browser)
+
+🏗️ Architecture Overview
+How Scheduling Works:
+The API receives the payload and stores the email record in PostgreSQL with a scheduled_at timestamp and scheduled status. It then adds a delayed job to the Redis queue using BullMQ.
+
+How Persistence on Restart is Handled:
+Because emails are saved in PostgreSQL and jobs are stored in Redis with a matching jobId, stopping or restarting the API, Worker, or Docker containers does not lose data. The Worker will pick up delayed jobs from Redis once it restarts.
+
+How Rate Limiting & Concurrency are Implemented:
+
+Rate Limiting: Uses Redis INCR keyed by sender_email + current hour. If the limit is exceeded, the worker reschedules the job to the next hour using job.moveToDelayed() and triggers a Slack notification.
+
+Concurrency: BullMQ worker is configured with a specific concurrency limit and a minimum delay between emails to prevent spam and system overload.
+
+✨ Features Implemented
+Backend:
+
+Scheduler: Delayed jobs using BullMQ.
+
+Persistence: Data survives server/docker restarts.
+
+Rate Limiting: Prevents spam via Redis and triggers Slack alerts.
+
+Concurrency: Controlled processing with BullMQ limiter.
+
+Frontend:
+
+Login: Secure Google OAuth 2.0 integration.
+
+Dashboard: View all emails categorized by status (Scheduled, Sent, Failed).
+
+Compose: Upload CSV, set time, and schedule bulk emails.
+
+Tables: Live data table with status badges.
+
+💡 Assumptions, Shortcuts & Trade-offs
+Ethereal Email: Used instead of a real provider (like SendGrid or AWS SES) to keep the assignment testable without paid API keys. The app auto-generates test credentials on worker startup.
+
+Slack Channel: The channel is hardcoded to #all-hs for demonstration purposes.
+
+User Mapping for Slack: In the OAuth callback, the Slack token is currently saved to the first user found in the DB (for demo simplicity) rather than strictly mapping to the logged-in JWT user.
+
+Elasticsearch: Included in Docker compose, but full search indexing is kept minimal to focus on the core scheduling and rate-limiting requirements.
