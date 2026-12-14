@@ -1,36 +1,63 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
-import { LogOut, Loader2, Plus, CheckCircle } from 'lucide-react'; // CheckCircle add kiya hai
+import { LogOut, Loader2, Plus } from 'lucide-react';
 import ComposeModal from '../components/ComposeModal';
+
+// 1. 'any' use karne ki jagah proper Interface banaya hai
+interface User {
+  name: string;
+  email: string;
+  avatar_url?: string;
+  slack_token?: string;
+}
+
+interface Email {
+  id: string;
+  recipient_email: string;
+  subject: string;
+  status: string;
+  sent_at?: string;
+  scheduled_at?: string;
+}
 
 export default function Dashboard() {
   const [params] = useSearchParams();
   const nav = useNavigate();
-  const [user, setUser] = useState<any>(null);
+  
+  // 2. 'any' ki jagah apne banaye hue Interface use kiye hain
+  const [user, setUser] = useState<User | null>(null);
   const [tab, setTab] = useState<'scheduled' | 'sent'>('scheduled');
-  const [emails, setEmails] = useState<any[]>([]);
+  const [emails, setEmails] = useState<Email[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
 
   useEffect(() => {
     const token = params.get('token');
     if (token) localStorage.setItem('token', token);
-    api.get('/api/auth/me').then((r) => setUser(r.data)).catch(() => nav('/login'));
-  }, []);
+    
+    api.get('/api/auth/me')
+      .then((r) => setUser(r.data))
+      .catch(() => nav('/login'));
+  }, [params, nav]); // 3. Dependencies add kar di hain
 
-  const fetchEmails = () => {
+  // 4. fetchEmails ko useCallback mein daala taaki warning na aaye
+  const fetchEmails = useCallback(() => {
     setLoading(true);
     api.get(`/api/emails?status=${tab}`)
       .then((r) => setEmails(r.data))
+      .catch((err) => console.error(err))
       .finally(() => setLoading(false));
-  };
+  }, [tab]);
 
   useEffect(() => {
     fetchEmails();
-  }, [tab]);
+  }, [fetchEmails]); // 5. fetchEmails ko yahan daal diya
 
-  const logout = () => { localStorage.removeItem('token'); nav('/login'); };
+  const logout = () => { 
+    localStorage.removeItem('token'); 
+    nav('/login'); 
+  };
 
   if (!user) return <div className="min-h-screen flex items-center justify-center text-gray-500">Loading...</div>;
 
@@ -46,21 +73,20 @@ export default function Dashboard() {
         </div>
         
         <div className="flex items-center gap-3">
-          {/* Agar user ke paas slack_token hai, toh green badge dikhao, warna Connect button */}
           {user.slack_token ? (
-            <span className="flex items-center gap-2 bg-green-100 text-green-700 px-4 py-2 rounded-lg font-medium text-sm border border-green-200">
-              <CheckCircle className="w-4 h-4" /> Slack Connected
+            <span className="bg-green-100 text-green-700 px-4 py-2 rounded-lg font-medium text-sm border border-green-200 flex items-center gap-2">
+              Slack Connected ✅
             </span>
           ) : (
             <button 
               onClick={() => window.location.href = 'http://localhost:3001/api/slack/install'} 
-              className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors font-medium text-sm shadow-sm"
+              className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors font-medium text-sm"
             >
               Connect Slack
             </button>
           )}
 
-          <button onClick={logout} className="flex items-center gap-1 text-sm text-red-600 hover:bg-red-50 px-3 py-2 rounded-md transition-colors font-medium border border-transparent hover:border-red-100">
+          <button onClick={logout} className="flex items-center gap-1 text-sm text-red-600 hover:bg-red-50 px-3 py-2 rounded-md transition-colors font-medium">
             <LogOut className="w-4 h-4" /> Logout
           </button>
         </div>
@@ -109,7 +135,7 @@ export default function Dashboard() {
                     <td className="p-4 text-gray-800">{e.recipient_email}</td>
                     <td className="p-4 text-gray-600">{e.subject}</td>
                     <td className="p-4 text-gray-600">
-                      {new Date(tab === 'sent' ? e.sent_at : e.scheduled_at).toLocaleString()}
+                      {new Date(tab === 'sent' ? (e.sent_at || '') : (e.scheduled_at || '')).toLocaleString()}
                     </td>
                     <td className="p-4">
                       <span className={`px-3 py-1 rounded-full text-xs font-medium ${
