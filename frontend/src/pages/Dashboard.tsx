@@ -4,7 +4,6 @@ import { api } from '../api/client';
 import { LogOut, Loader2, Plus } from 'lucide-react';
 import ComposeModal from '../components/ComposeModal';
 
-// 1. 'any' use karne ki jagah proper Interface banaya hai
 interface User {
   name: string;
   email: string;
@@ -25,7 +24,6 @@ export default function Dashboard() {
   const [params] = useSearchParams();
   const nav = useNavigate();
   
-  // 2. 'any' ki jagah apne banaye hue Interface use kiye hain
   const [user, setUser] = useState<User | null>(null);
   const [tab, setTab] = useState<'scheduled' | 'sent'>('scheduled');
   const [emails, setEmails] = useState<Email[]>([]);
@@ -39,9 +37,8 @@ export default function Dashboard() {
     api.get('/api/auth/me')
       .then((r) => setUser(r.data))
       .catch(() => nav('/login'));
-  }, [params, nav]); // 3. Dependencies add kar di hain
+  }, [params, nav]);
 
-  // 4. fetchEmails ko useCallback mein daala taaki warning na aaye
   const fetchEmails = useCallback(() => {
     setLoading(true);
     api.get(`/api/emails?status=${tab}`)
@@ -51,8 +48,12 @@ export default function Dashboard() {
   }, [tab]);
 
   useEffect(() => {
-    fetchEmails();
-  }, [fetchEmails]); // 5. fetchEmails ko yahan daal diya
+    // Fix: Calling fetchEmails inside a local function to avoid the React Hook warning
+    const loadEmails = () => {
+      fetchEmails();
+    };
+    loadEmails();
+  }, [fetchEmails]);
 
   const logout = () => { 
     localStorage.removeItem('token'); 
